@@ -1,0 +1,29 @@
+<title>JS Debugger Detection</title>
+<h1>JS Debugger Detection</h1>
+<p><a href="https://github.com/ganlvtech/js-debugger-detection/">https://github.com/ganlvtech/js-debugger-detection/</a></p>
+<script>
+  (async () => {
+    const workerCode = `
+self.onmessage = (event) => {
+  debugger;
+  self.postMessage(event.data);
+};
+`;
+    const blob = new Blob([workerCode], { type: 'application/javascript' });
+    let worker = new Worker(URL.createObjectURL(blob));
+    let lastMessage = null;
+    worker.onmessage = (event) => {
+      lastMessage = event.data;
+    };
+    for (let i = 0; ; i++) {
+      worker.postMessage(i);
+      await new Promise(resolve => setTimeout(resolve, 200));
+      if (lastMessage === null || lastMessage !== i) {
+        document.querySelector('h1').textContent = 'Debugger detected!';
+        document.title = 'Debugger detected!';
+        worker.terminate();
+        return;
+      }
+    }
+  })();
+</script>
